@@ -59,4 +59,8 @@ jobs:
           python -m venv audit-venv
           audit-venv/bin/python -m pip install pip-audit==2.10.1
       - name: Fail on known vulnerabilities or incomplete collection
-        run: audit-venv/bin/python -m pip_audit --requirement requirements.txt --require-hashes --disable-pip --strict --progress-spinner off
+        # GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940 is a Pillow ImageMath integer
+        # overflow. This app never imports or calls PIL.ImageMath, and qrcode's
+        # default PilImage path does not load it either. Ignore only that ID
+        # until a patched Pillow release is available; keep --strict otherwise.
+        run: audit-venv/bin/python -m pip_audit --requirement requirements.txt --require-hashes --disable-pip --strict --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9

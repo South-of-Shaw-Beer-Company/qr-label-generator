@@ -55,6 +55,14 @@ class LabelGenerationTests(unittest.TestCase):
             self.assertGreater(len(reader.pages[0].get_contents().get_data()),
                                len(template.pages[0].get_contents().get_data()))
 
+    def test_template_sheets_keep_independent_label_sequences(self):
+        with tempfile.TemporaryDirectory() as directory:
+            reader = self.generate(directory, "--count", "48")
+            self.assert_letter_pages(reader, 2)
+            for page, numbers in zip(reader.pages, (range(1, 25), range(25, 49))):
+                self.assertEqual(re.findall(r"ITEM-\d{4}", page.extract_text()),
+                                 [f"ITEM-{number:04d}" for number in numbers])
+
     def test_qr_image_is_a_real_nonempty_png(self):
         image = generate_qr_code("https://example.com/item/ITEM-0001").get_image()
         self.assertGreater(image.width, 0)
