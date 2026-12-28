@@ -143,8 +143,14 @@ same file can be installed with hash checking on Windows and Linux.
 
 The PDF reader uses maintained `pypdf` instead of `PyPDF2`, which has no patched
 release for [GHSA-4vvm-4w3v-6mr8](https://github.com/advisories/GHSA-4vvm-4w3v-6mr8).
-Pillow is pinned to a security-patched version. Unaffected qrcode and ReportLab
+Pillow remains pinned at 13.0.0. Unaffected qrcode and ReportLab
 versions are retained rather than routinely upgraded.
+
+Pillow 13.0.0 is affected by [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+(`CVE-2026-137940`), an `ImageMath` integer overflow with no released fix yet.
+This generator never imports `PIL.ImageMath`, and the default qrcode `PilImage`
+path does not load that module. The audit therefore ignores only that advisory
+ID until a patched Pillow release is available.
 
 To refresh the lock after a reviewed security change, use Python 3.11 and an
 isolated tooling environment:
@@ -154,7 +160,7 @@ python3.11 -m venv tooling-venv
 # Linux/macOS commands; use the equivalent Scripts paths on Windows.
 tooling-venv/bin/python -m pip install pip-tools==7.5.3 pip-audit==2.10.1
 tooling-venv/bin/pip-compile --generate-hashes --no-strip-extras --no-emit-index-url --no-emit-trusted-host --output-file=requirements.txt requirements.in
-tooling-venv/bin/pip-audit --requirement requirements.txt --require-hashes --disable-pip --strict
+tooling-venv/bin/pip-audit --requirement requirements.txt --require-hashes --disable-pip --strict --ignore-vuln GHSA-rr9w-vmjp-9cg9
 python -m pip install --require-hashes -r requirements.txt
 python -m pip check
 python -W error -m unittest discover -s tests -v
@@ -164,8 +170,9 @@ The security workflow runs these installation, PDF regression and audit checks o
 pull requests, main-branch pushes and a weekly schedule. Tests invoke the actual
 CLI, parse generated PDFs, verify page dimensions, sequential label text and
 embedded QR images, exercise the real template, and guard against the EOF-comment
-PDF-parser hang. Auditing fails on known vulnerabilities or collection errors;
-it does not suppress advisories or automatically modify dependencies.
+PDF-parser hang. Auditing fails on known vulnerabilities or collection errors.
+The only suppressed finding is Pillow advisory `GHSA-rr9w-vmjp-9cg9`, which
+applies to unused `PIL.ImageMath` code; every other advisory remains strict.
 
 GitHub's dependency graph can read the exact runtime versions from
 `requirements.txt`, including the listed transitive packages. See GitHub's

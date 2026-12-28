@@ -156,19 +156,18 @@ def merge_pdfs(template_path, overlay_buffer, output_path):
 
     writer = PdfWriter()
 
-    # Merge each page
+    # Merge each overlay onto a writer-owned clone of the template page.
+    # pypdf 7 rejects merge_page() on pages that still belong to a PdfReader.
+    # reset_translation() keeps later sheets from sharing the first clone.
     num_overlay_pages = len(overlay_pdf.pages)
 
     for i in range(num_overlay_pages):
-        # Get template page (use first page for all overlays)
-        template_page = template_pdf.pages[0]
+        if i > 0:
+            writer.reset_translation(template_pdf)
 
-        # Get overlay page
+        template_page = writer.add_page(template_pdf.pages[0])
         overlay_page = overlay_pdf.pages[i]
-
-        # Merge them
         template_page.merge_page(overlay_page)
-        writer.add_page(template_page)
 
     # Write output
     with open(output_path, 'wb') as output_file:
